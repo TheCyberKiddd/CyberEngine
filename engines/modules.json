@@ -1,0 +1,1109 @@
+{
+  "schema": 1,
+  "milestones": [
+    {
+      "id": "M0",
+      "title": "Structure",
+      "goal": "Repository layout, module contracts, build scaffolding, Photon integration, and enforcement tooling."
+    },
+    {
+      "id": "M1",
+      "title": "UI kit and editor shell",
+      "goal": "Application layer (windows, input, fonts), the widgets UI kit with a CPU draw-list backend, the Blender-style editor shell, and the engine test runner."
+    },
+    {
+      "id": "M2",
+      "title": "Engine services",
+      "goal": "Crash engine and reporter, configuration, localization, virtual file system, reflection, serialization, input."
+    },
+    {
+      "id": "M3",
+      "title": "Content and world",
+      "goal": "Resource engine and world engine: assets load asynchronously into a streamed entity world."
+    },
+    {
+      "id": "M4",
+      "title": "First frame",
+      "goal": "Render bridge: a world renders through Photon via the stable ABI, on both the GPU and software renderers."
+    },
+    {
+      "id": "M5",
+      "title": "Simulation",
+      "goal": "Physics, animation, and audio sub-engines integrated with the world."
+    },
+    {
+      "id": "M6",
+      "title": "Playable runtime",
+      "goal": "Runtime loop, gameplay framework, widgets, and the shipping launcher: a playable build end to end."
+    },
+    {
+      "id": "M7",
+      "title": "Production",
+      "goal": "Content pipeline and cooker, editor, networking, scripting, navigation, and AI."
+    }
+  ],
+  "domains": [
+    {
+      "name": "runtime",
+      "path": "engines",
+      "ships": true,
+      "may_depend_on": [
+        "runtime"
+      ],
+      "purpose": "Sub-engines that ship inside a game. Built in every configuration, including Shipping."
+    },
+    {
+      "name": "developer",
+      "path": "developer",
+      "ships": false,
+      "may_depend_on": [
+        "runtime",
+        "developer"
+      ],
+      "purpose": "Content pipeline, cooking and automation. Used by the editor and command-line programs; never linked into a shipping game."
+    },
+    {
+      "name": "editor",
+      "path": "editor",
+      "ships": false,
+      "may_depend_on": [
+        "runtime",
+        "developer",
+        "editor"
+      ],
+      "purpose": "The Cyber Editor and its tooling. Compiled only when CYBER_ENGINE_BUILD_EDITOR is ON."
+    }
+  ],
+  "contracts": [
+    {
+      "name": "cybergraphics_api",
+      "provider": "Photon Renderer",
+      "public_api": "include/cybergraphics/",
+      "visibility": "runtime",
+      "purpose": "Stable C ABI implemented by every Photon renderer plugin. The only binary-stable renderer interface."
+    }
+  ],
+  "external": {
+    "provider": "Photon Renderer",
+    "cmake_project": "CyberGraphics",
+    "minimum_version": "0.1.0",
+    "note": "Every Photon module name and short name is reserved. Engine modules may link a Photon module only when its visibility admits the engine module's domain.",
+    "modules": [
+      {
+        "name": "cyber_core",
+        "short": "core",
+        "order": 0,
+        "visibility": "runtime"
+      },
+      {
+        "name": "cyber_math",
+        "short": "math",
+        "order": 1,
+        "visibility": "runtime"
+      },
+      {
+        "name": "cyber_memory",
+        "short": "memory",
+        "order": 2,
+        "visibility": "runtime"
+      },
+      {
+        "name": "cyber_platform",
+        "short": "platform",
+        "order": 10,
+        "visibility": "runtime"
+      },
+      {
+        "name": "cyber_perf",
+        "short": "perf",
+        "order": 11,
+        "visibility": "runtime"
+      },
+      {
+        "name": "cyber_jobs",
+        "short": "jobs",
+        "order": 12,
+        "visibility": "runtime"
+      },
+      {
+        "name": "cyber_stability",
+        "short": "stability",
+        "order": 13,
+        "visibility": "internal"
+      },
+      {
+        "name": "cyber_rhi",
+        "short": "rhi",
+        "order": 20,
+        "visibility": "internal"
+      },
+      {
+        "name": "cyber_shaders",
+        "short": "shaders",
+        "order": 21,
+        "visibility": "developer"
+      },
+      {
+        "name": "cyber_assets",
+        "short": "assets",
+        "order": 22,
+        "visibility": "developer"
+      },
+      {
+        "name": "cyber_scene",
+        "short": "scene",
+        "order": 23,
+        "visibility": "internal"
+      },
+      {
+        "name": "cyber_renderer",
+        "short": "renderer",
+        "order": 30,
+        "visibility": "internal"
+      },
+      {
+        "name": "cyber_ui",
+        "short": "ui",
+        "order": 31,
+        "visibility": "internal"
+      },
+      {
+        "name": "cyber_capture",
+        "short": "capture",
+        "order": 32,
+        "visibility": "internal"
+      },
+      {
+        "name": "cyber_graphics",
+        "short": "graphics",
+        "order": 40,
+        "visibility": "internal"
+      },
+      {
+        "name": "cyber_software_renderer",
+        "short": "software",
+        "order": 41,
+        "visibility": "internal"
+      },
+      {
+        "name": "cyber_plugin_host",
+        "short": "plugin_host",
+        "order": 42,
+        "visibility": "runtime"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "cyber_crash",
+      "short": "crash",
+      "domain": "runtime",
+      "kind": "service",
+      "layer": 5,
+      "order": 100,
+      "status": "planned",
+      "purpose": "Crash engine. Sole owner of process-wide crash capture: unhandled exceptions, signals, pure-virtual and invalid-parameter handlers, fatal asserts, out-of-memory, and hangs. Writes minidumps and a crash context (build, breadcrumbs, recent log, registered providers) and hands off to the out-of-process crash reporter.",
+      "public_api": "include/cyber/crash/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform"
+      ],
+      "forbidden": [
+        "cyber_world",
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "Exactly one crash handler is installed per process, and this module owns it.",
+        "The crash path performs no heap allocation and takes no locks that ordinary code can hold.",
+        "Diagnostics from other sub-engines and from Photon reach the report through registered context providers, never by the crash engine calling into them.",
+        "A crash report is written within a bounded time even when the crashing thread holds the allocator lock."
+      ],
+      "non_goals": [
+        "Crash report upload and the user-facing dialog (programs/cyber_crash_reporter).",
+        "GPU validation and device-lost recovery (Photon owns them and contributes context).",
+        "Symbol server and backend ingestion."
+      ],
+      "tests": "Deliberate access violation, stack overflow, abort, fatal assert, and hang-detector smoke tests run in child processes; minidump presence and context fields are verified.",
+      "budgets": "Handler install under 1 ms. Report written within 2 s. Zero allocations on the crash path.",
+      "milestone": "M2"
+    },
+    {
+      "name": "cyber_config",
+      "short": "config",
+      "domain": "runtime",
+      "kind": "service",
+      "layer": 5,
+      "order": 101,
+      "status": "planned",
+      "purpose": "Layered configuration (base, platform, project, user, command line) and console variables with typed values, change callbacks, access flags, and cheat/shipping restrictions.",
+      "public_api": "include/cyber/config/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform"
+      ],
+      "forbidden": [
+        "cyber_world",
+        "cyber_runtime"
+      ],
+      "invariants": [
+        "Every resolved value can report the layer it came from.",
+        "Console variables are registered once, by their owning module, with a type and a description.",
+        "Reading a console variable on a hot path is lock-free.",
+        "Shipping builds reject variables flagged as cheats or development-only."
+      ],
+      "non_goals": [
+        "The console UI (cyber_widgets and the editor).",
+        "Renderer settings storage; Photon settings are bound through cyber_render_bridge."
+      ],
+      "tests": "Layer precedence, command-line overrides, type coercion errors, change callbacks, thread-safe reads, and shipping restrictions.",
+      "budgets": "Hot-path console-variable read is a single atomic load.",
+      "milestone": "M2"
+    },
+    {
+      "name": "cyber_localization",
+      "short": "localization",
+      "domain": "runtime",
+      "kind": "service",
+      "layer": 5,
+      "order": 102,
+      "status": "planned",
+      "purpose": "Localized text: string tables, culture selection, plural and gender rules, number/date formatting, and text gathering hooks for the content pipeline.",
+      "public_api": "include/cyber/localization/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform"
+      ],
+      "forbidden": [
+        "cyber_world",
+        "cyber_runtime"
+      ],
+      "invariants": [
+        "User-visible text is a localized text value, never a raw string.",
+        "Culture switches at run time without restarting the engine.",
+        "Missing translations fall back deterministically and are reported once."
+      ],
+      "non_goals": [
+        "Font rasterization and text shaping (cyber_widgets).",
+        "Translation management tooling."
+      ],
+      "tests": "Plural rules for representative cultures, fallback chains, live culture switching, and formatting round trips.",
+      "budgets": "Text lookup without allocation after the table is loaded.",
+      "milestone": "M2"
+    },
+    {
+      "name": "cyber_vfs",
+      "short": "vfs",
+      "domain": "runtime",
+      "kind": "service",
+      "layer": 5,
+      "order": 103,
+      "status": "planned",
+      "purpose": "Virtual file system: mount points, loose and packaged file sources, package archives with compression and encryption, and a prioritized asynchronous I/O scheduler.",
+      "public_api": "include/cyber/vfs/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_perf",
+        "cyber_jobs"
+      ],
+      "forbidden": [
+        "cyber_resource",
+        "cyber_world",
+        "cyber_runtime"
+      ],
+      "invariants": [
+        "Engine code addresses files by virtual path only; physical paths never leave this module.",
+        "Every asynchronous request carries a priority and can be cancelled.",
+        "Loose files and packaged files behave identically to callers."
+      ],
+      "non_goals": [
+        "Asset identity and lifetime (cyber_resource).",
+        "Building packages (developer/cyber_content_pipeline)."
+      ],
+      "tests": "Mount precedence, archive reads with compression, cancellation, priority ordering under load, and path normalization.",
+      "budgets": "Sustained read throughput within 10% of the raw device on packaged data.",
+      "milestone": "M2"
+    },
+    {
+      "name": "cyber_reflection",
+      "short": "reflection",
+      "domain": "runtime",
+      "kind": "service",
+      "layer": 5,
+      "order": 104,
+      "status": "planned",
+      "purpose": "Run-time type information without C++ RTTI: type registry, classes, structs, enums, properties, functions, and metadata, produced by the reflection code generator in tools/reflect.",
+      "public_api": "include/cyber/reflection/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory"
+      ],
+      "forbidden": [
+        "cyber_platform",
+        "cyber_world",
+        "cyber_runtime"
+      ],
+      "invariants": [
+        "Works with C++ RTTI and exceptions disabled.",
+        "Type identity is stable across builds and processes (name-hash based), so it can be serialized.",
+        "Registration is static and complete before main() returns control to the engine loop.",
+        "Generated code is deterministic; the same input produces byte-identical output."
+      ],
+      "non_goals": [
+        "Serialization formats (cyber_serialization).",
+        "Scripting bindings (cyber_scripting).",
+        "Editor property panels (editor/cyber_editor)."
+      ],
+      "tests": "Registry lookups, property get/set, inheritance queries, enum round trips, and generator golden files.",
+      "budgets": "Type lookup by id is O(1). Registry memory reported per module.",
+      "milestone": "M2"
+    },
+    {
+      "name": "cyber_serialization",
+      "short": "serialization",
+      "domain": "runtime",
+      "kind": "service",
+      "layer": 5,
+      "order": 105,
+      "status": "active",
+      "purpose": "Archives and formats: Cyber Text, the text format of every .cyber file (ADR 0021), and later versioned binary and text serialization driven by reflection, schema evolution, object references, and deltas for networking and undo.",
+      "public_api": "include/cyber/serialization/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory"
+      ],
+      "forbidden": [
+        "cyber_platform",
+        "cyber_world",
+        "cyber_runtime"
+      ],
+      "invariants": [
+        "Every serialized stream records the schema version of each type it contains.",
+        "Loading older data never requires the old code; upgrade paths are explicit.",
+        "Binary output is deterministic for identical input."
+      ],
+      "non_goals": [
+        "File access (callers supply streams, usually from cyber_vfs).",
+        "Network transport (cyber_network)."
+      ],
+      "tests": "serialization_cyber_text: every value type, bit-exact float round trips, errors with line and column, refusal of malformed and newer files, and corrupted-input fuzzing. Later: round trips for every reflected primitive, schema-upgrade fixtures and determinism checks.",
+      "budgets": "Binary load throughput measured and recorded per release.",
+      "milestone": "M2"
+    },
+    {
+      "name": "cyber_application",
+      "short": "application",
+      "domain": "runtime",
+      "kind": "service",
+      "layer": 5,
+      "order": 106,
+      "status": "active",
+      "purpose": "Application layer: native windows and the message pump, window events with modifiers and click counts, cursors, mouse capture and warping, clipboard, DPI awareness, system font rasterization, presenting CPU surfaces to windows, and the file-system operations the editor needs (folder listing, atomic replace, renames, Explorer, file dialogs, the UTF-8 command line).",
+      "public_api": "include/cyber/application/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_platform"
+      ],
+      "forbidden": [
+        "cyber_widgets",
+        "cyber_world",
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "All OS windowing, cursor, clipboard, and font calls for the engine live in this module.",
+        "Events are delivered synchronously from the OS message handler, so the host can render during a modal resize.",
+        "Coordinates are physical pixels in the window's client area.",
+        "No policy: the module reports what the OS does and never decides UI behaviour."
+      ],
+      "non_goals": [
+        "Widgets, layout, and drawing (cyber_widgets).",
+        "Game action mapping (cyber_input).",
+        "GPU swapchains (Photon owns them; the render bridge connects a window to Photon)."
+      ],
+      "tests": "UTF-8 conversion, key and modifier mapping, hidden-window creation and event delivery, clipboard round trip, and glyph rasterization metrics.",
+      "budgets": "Event delivery adds no allocation per event. Present of a 1600x900 surface under 2 ms.",
+      "milestone": "M1"
+    },
+    {
+      "name": "cyber_input",
+      "short": "input",
+      "domain": "runtime",
+      "kind": "service",
+      "layer": 5,
+      "order": 107,
+      "status": "planned",
+      "purpose": "Input engine: keyboard, mouse, gamepad and touch devices, action and axis mapping, input contexts with priorities, rebinding, and force feedback.",
+      "public_api": "include/cyber/input/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_application",
+        "cyber_config"
+      ],
+      "forbidden": [
+        "cyber_world",
+        "cyber_runtime"
+      ],
+      "invariants": [
+        "Gameplay reads actions, never raw device keys.",
+        "Input is sampled once per frame and is immutable for the rest of that frame.",
+        "Device connect and disconnect are events, never errors."
+      ],
+      "non_goals": [
+        "OS windows and the raw event pump (cyber_application).",
+        "UI focus and widget routing (cyber_widgets)."
+      ],
+      "tests": "Mapping resolution, context priority, rebinding persistence, hot-plug simulation, and replayed input determinism.",
+      "budgets": "Input sampling under 0.1 ms per frame.",
+      "milestone": "M2"
+    },
+    {
+      "name": "cyber_resource",
+      "short": "resource",
+      "domain": "runtime",
+      "kind": "content",
+      "layer": 6,
+      "order": 110,
+      "status": "planned",
+      "purpose": "Resource engine. Authority for asset identity, the asset registry, asynchronous loading and unloading, reference-counted handles, dependency graphs, streaming priorities and memory budgets, and hot reload of cooked content.",
+      "public_api": "include/cyber/resource/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_config",
+        "cyber_vfs",
+        "cyber_reflection",
+        "cyber_serialization"
+      ],
+      "forbidden": [
+        "cyber_world",
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "An asset has exactly one identity (stable GUID) regardless of path or package.",
+        "Handles are generation-checked; a stale handle is detected, never dereferenced.",
+        "Loads never block the game thread unless the caller explicitly requests a blocking load.",
+        "A resource is unloaded only when no handle and no dependent resource references it."
+      ],
+      "non_goals": [
+        "Importing source formats and cooking (developer/cyber_content_pipeline, which uses Photon cyber_assets).",
+        "GPU residency (Photon owns it; cyber_render_bridge maps resources to renderer handles)."
+      ],
+      "tests": "Load/unload lifetimes, dependency ordering, cancellation, budget eviction, stale-handle detection, and hot-reload swaps under load.",
+      "budgets": "Registry lookup O(1). Per-type memory budgets enforced and reported.",
+      "milestone": "M3"
+    },
+    {
+      "name": "cyber_world",
+      "short": "world",
+      "domain": "runtime",
+      "kind": "simulation",
+      "layer": 7,
+      "order": 120,
+      "status": "planned",
+      "purpose": "World engine: entity-component storage, systems and tick groups, transform hierarchy, levels, and spatially partitioned world streaming.",
+      "public_api": "include/cyber/world/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_reflection",
+        "cyber_serialization",
+        "cyber_resource"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "Components are reflected data; behaviour lives in systems.",
+        "System execution order is declared and validated, never implied by registration order.",
+        "Multiple worlds can exist in one process (game, editor, preview).",
+        "Structural changes are deferred to defined sync points."
+      ],
+      "non_goals": [
+        "Physics, animation, audio and other simulation (their sub-engines register components and systems).",
+        "Renderer-side scene proxies (Photon cyber_scene, fed by cyber_render_bridge)."
+      ],
+      "tests": "Entity lifetime, query correctness, tick ordering validation, parallel system scheduling, and streaming in/out without leaks.",
+      "budgets": "One million entities iterate a single-component query under 2 ms on the reference machine.",
+      "milestone": "M3"
+    },
+    {
+      "name": "cyber_physics",
+      "short": "physics",
+      "domain": "runtime",
+      "kind": "simulation",
+      "layer": 8,
+      "order": 130,
+      "status": "planned",
+      "purpose": "Physics engine: rigid bodies, colliders, scene queries, constraints, character movement, and fixed-step simulation behind a backend interface.",
+      "public_api": "include/cyber/physics/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_resource",
+        "cyber_world"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "Simulation runs at a fixed step decoupled from frame rate.",
+        "Results are deterministic for identical inputs on the same platform and build.",
+        "No backend type appears in a public header."
+      ],
+      "non_goals": [
+        "Destruction and cloth in the first release.",
+        "Navigation mesh generation (cyber_navigation)."
+      ],
+      "tests": "Stacking stability, query correctness, determinism replays, and backend conformance suite.",
+      "budgets": "Simulation step time recorded per scene in tests/benchmarks.",
+      "milestone": "M5"
+    },
+    {
+      "name": "cyber_animation",
+      "short": "animation",
+      "domain": "runtime",
+      "kind": "simulation",
+      "layer": 8,
+      "order": 131,
+      "status": "planned",
+      "purpose": "Animation engine: skeletons, clip sampling and compression, blend trees, state machines, IK, root motion, and animation events.",
+      "public_api": "include/cyber/animation/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_resource",
+        "cyber_world"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "Pose evaluation is data-parallel and allocation-free per frame.",
+        "Skinning matrices are produced for the renderer; skinning itself is Photon's job.",
+        "Animation graphs are assets, not code."
+      ],
+      "non_goals": [
+        "GPU skinning (Photon).",
+        "Physics-driven ragdoll beyond the hand-off interface to cyber_physics."
+      ],
+      "tests": "Sampling accuracy against reference poses, blend correctness, state-machine transitions, and compression error bounds.",
+      "budgets": "Per-character evaluation cost recorded in tests/benchmarks.",
+      "milestone": "M5"
+    },
+    {
+      "name": "cyber_audio",
+      "short": "audio",
+      "domain": "runtime",
+      "kind": "simulation",
+      "layer": 8,
+      "order": 132,
+      "status": "planned",
+      "purpose": "Audio engine: device output, mixer graph, voices and virtualization, streaming, 3D spatialization, buses, and DSP effects.",
+      "public_api": "include/cyber/audio/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_config",
+        "cyber_resource",
+        "cyber_world"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "The audio thread never allocates, locks, or waits on the game thread.",
+        "Device loss and device change are recovered without restarting the engine.",
+        "Voice count is bounded; excess voices are virtualized, never dropped silently."
+      ],
+      "non_goals": [
+        "Middleware integration in the first release.",
+        "Voice chat transport (cyber_network)."
+      ],
+      "tests": "Mixer correctness against reference buffers, underrun detection, device hot-swap, and spatialization accuracy.",
+      "budgets": "Mixer cost under 1 ms per 10 ms block at the reference voice count.",
+      "milestone": "M5"
+    },
+    {
+      "name": "cyber_navigation",
+      "short": "navigation",
+      "domain": "runtime",
+      "kind": "simulation",
+      "layer": 8,
+      "order": 133,
+      "status": "planned",
+      "purpose": "Navigation engine: navigation mesh generation and tiling, runtime rebuild, path queries, and crowd avoidance.",
+      "public_api": "include/cyber/navigation/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_resource",
+        "cyber_world",
+        "cyber_physics"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "Path queries are asynchronous and bounded in time per frame.",
+        "Tiles rebuild incrementally; a local change never rebuilds the whole mesh."
+      ],
+      "non_goals": [
+        "Decision making (cyber_ai)."
+      ],
+      "tests": "Generation golden meshes, path optimality on fixtures, incremental rebuild, and crowd stress tests.",
+      "budgets": "Path query budget per frame enforced and reported.",
+      "milestone": "M7"
+    },
+    {
+      "name": "cyber_network",
+      "short": "network",
+      "domain": "runtime",
+      "kind": "simulation",
+      "layer": 8,
+      "order": 134,
+      "status": "planned",
+      "purpose": "Network engine: transport, connections, reliability, reflected-property replication, remote procedure calls, relevancy, and client prediction support.",
+      "public_api": "include/cyber/network/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_config",
+        "cyber_reflection",
+        "cyber_serialization",
+        "cyber_world"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "The server is authoritative; clients never trust each other.",
+        "Every packet is length-checked and validated before deserialization.",
+        "Replication bandwidth is budgeted per connection."
+      ],
+      "non_goals": [
+        "Online services, matchmaking, and platform accounts.",
+        "Voice chat in the first release."
+      ],
+      "tests": "Replication correctness under simulated loss, latency and reordering; malformed packet fuzzing; bandwidth budget tests.",
+      "budgets": "Per-connection bandwidth and server tick cost recorded in tests/benchmarks.",
+      "milestone": "M7"
+    },
+    {
+      "name": "cyber_scripting",
+      "short": "scripting",
+      "domain": "runtime",
+      "kind": "simulation",
+      "layer": 8,
+      "order": 135,
+      "status": "active",
+      "purpose": "Scripting engine: embedded CPython (ADR 0022), the cyber Python package and its node library, Python-to-graph translation for Flow, Flow files and the Flow runtime behind FlowHost; later hot reload and sandboxing.",
+      "public_api": "include/cyber/scripting/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_serialization"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "Scripts reach engine code only through explicitly exposed functions (the _cyber module and FlowHost).",
+        "A script error is reported with source location and never terminates the process.",
+        "Script execution time is budgeted per frame."
+      ],
+      "non_goals": [
+        "Visual scripting editor (editor/cyber_editor)."
+      ],
+      "tests": "scripting_python runs the cyber package's own tests in the embedded interpreter (translation round trips, node library, runtime); scripting_flow drives Flows from C++ through a FlowHost and checks error reporting. Later: sandbox escape attempts and hot reload with live state.",
+      "budgets": "Native-to-script call overhead recorded in tests/benchmarks.",
+      "milestone": "M7"
+    },
+    {
+      "name": "cyber_widgets",
+      "short": "widgets",
+      "domain": "runtime",
+      "kind": "framework",
+      "layer": 8,
+      "order": 136,
+      "status": "active",
+      "purpose": "The UI kit: retained widget tree, layout, event routing, focus and mouse capture, popups, tooltips, animation, theme, text, backend-neutral draw lists with a CPU rasterizer, and the controls and screen layout used by the editor and games.",
+      "public_api": "include/cyber/widgets/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_perf",
+        "cyber_config",
+        "cyber_localization",
+        "cyber_application",
+        "cyber_reflection",
+        "cyber_resource"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "Widgets produce draw lists; they never call the renderer or the OS directly.",
+        "All OS access goes through the Host interface, so every control runs headless in tests.",
+        "Redraw is event-driven; an idle UI produces no frames.",
+        "Geometry is in physical pixels; theme metrics scale with DPI and rectangles snap to whole pixels.",
+        "All displayed text becomes localized text once cyber_localization exists."
+      ],
+      "non_goals": [
+        "Photon's immediate-mode debug overlay (Photon cyber_ui).",
+        "Editor-specific panels and editors (editor/cyber_editor).",
+        "Game action mapping (cyber_input)."
+      ],
+      "tests": "Headless tests through an offscreen host: rasterizer pixels, font measurement, number-field drag/precision/snap/escape/typing, expression evaluation, text editing, splitter dragging, panel collapse, tree selection, and menus.",
+      "budgets": "Full frame (layout, paint, CPU raster) at 1600x900 under 8 ms; zero CPU when idle.",
+      "milestone": "M1"
+    },
+    {
+      "name": "cyber_ai",
+      "short": "ai",
+      "domain": "runtime",
+      "kind": "simulation",
+      "layer": 9,
+      "order": 140,
+      "status": "planned",
+      "purpose": "AI engine: behaviour trees, blackboards, perception, and environment queries.",
+      "public_api": "include/cyber/ai/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_reflection",
+        "cyber_resource",
+        "cyber_world",
+        "cyber_navigation"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "AI decisions are time-sliced and budgeted per frame.",
+        "Behaviour assets are data; no per-agent code generation."
+      ],
+      "non_goals": [
+        "Machine-learning inference in the first release."
+      ],
+      "tests": "Behaviour tree execution fixtures, perception events, and budget enforcement under agent stress.",
+      "budgets": "AI budget per frame enforced and reported.",
+      "milestone": "M7"
+    },
+    {
+      "name": "cyber_render_bridge",
+      "short": "render_bridge",
+      "domain": "runtime",
+      "kind": "integration",
+      "layer": 9,
+      "order": 141,
+      "status": "active",
+      "purpose": "The only path from the engine to Photon. Selects and loads the renderer plugin, extracts world and UI state into immutable frame packets, maps engine resources to renderer handles, and binds renderer settings to configuration.",
+      "public_api": "include/cyber/render_bridge/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_plugin_host",
+        "cybergraphics_api",
+        "cyber_config",
+        "cyber_resource",
+        "cyber_world",
+        "cyber_widgets"
+      ],
+      "forbidden": [
+        "cyber_rhi",
+        "cyber_renderer",
+        "cyber_scene",
+        "cyber_graphics",
+        "cyber_software_renderer",
+        "cyber_runtime"
+      ],
+      "invariants": [
+        "Photon is reached only through the cybergraphics_api C ABI and cyber_plugin_host.",
+        "A frame packet is immutable once published; the game thread never touches it again.",
+        "The engine owns the window; Photon owns the device.",
+        "Renderer failures arrive as result codes and become engine diagnostics, never crashes."
+      ],
+      "non_goals": [
+        "Any rendering technique (Photon).",
+        "Gameplay cameras (cyber_gameplay supplies the view)."
+      ],
+      "tests": "Plugin load and ABI-mismatch rejection, frame packet extraction fixtures against the software renderer, resize/minimize/device-lost handling.",
+      "budgets": "Extraction cost per frame recorded; zero game-thread waits on the render thread in steady state.",
+      "milestone": "M1"
+    },
+    {
+      "name": "cyber_gameplay",
+      "short": "gameplay",
+      "domain": "runtime",
+      "kind": "framework",
+      "layer": 10,
+      "order": 150,
+      "status": "planned",
+      "purpose": "Gameplay framework: game rules and state, players and controllers, possessable characters, cameras, gameplay tags, and save games.",
+      "public_api": "include/cyber/gameplay/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_reflection",
+        "cyber_serialization",
+        "cyber_resource",
+        "cyber_input",
+        "cyber_world",
+        "cyber_physics",
+        "cyber_animation",
+        "cyber_audio",
+        "cyber_network",
+        "cyber_widgets",
+        "cyber_ai"
+      ],
+      "forbidden": [
+        "cyber_runtime",
+        "cyber_render_bridge"
+      ],
+      "invariants": [
+        "Framework classes are optional building blocks; a game can replace any of them.",
+        "Everything replicable is designed for server authority from the start.",
+        "Save data is versioned through cyber_serialization."
+      ],
+      "non_goals": [
+        "Genre-specific systems.",
+        "Online services."
+      ],
+      "tests": "Possession, controller lifetimes, save/load round trips, and replicated gameplay fixtures.",
+      "budgets": "Framework overhead per player recorded.",
+      "milestone": "M6"
+    },
+    {
+      "name": "cyber_runtime",
+      "short": "runtime",
+      "domain": "runtime",
+      "kind": "framework",
+      "layer": 11,
+      "order": 160,
+      "status": "planned",
+      "purpose": "The engine itself: start-up and shutdown ordering of every sub-engine, the main loop and frame pipeline, fixed and variable time steps, the game-to-render thread hand-off, and application lifecycle (focus, suspend, resume).",
+      "public_api": "include/cyber/runtime/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_crash",
+        "cyber_config",
+        "cyber_localization",
+        "cyber_vfs",
+        "cyber_reflection",
+        "cyber_serialization",
+        "cyber_input",
+        "cyber_resource",
+        "cyber_world",
+        "cyber_physics",
+        "cyber_animation",
+        "cyber_audio",
+        "cyber_navigation",
+        "cyber_network",
+        "cyber_scripting",
+        "cyber_widgets",
+        "cyber_ai",
+        "cyber_render_bridge",
+        "cyber_gameplay"
+      ],
+      "forbidden": [],
+      "invariants": [
+        "Sub-engines start in dependency order and stop in exact reverse order.",
+        "A sub-engine that fails to start stops the ones already started and reports why.",
+        "The crash engine is the first service started and the last stopped.",
+        "Single-threaded mode is permanent and is the debugging reference."
+      ],
+      "non_goals": [
+        "Game-specific logic (games and cyber_gameplay).",
+        "Editor-only loop behaviour (editor/cyber_editor drives this module)."
+      ],
+      "tests": "Start-up/shutdown ordering, failure unwinding, frame pacing, suspend/resume, and headless server mode.",
+      "budgets": "Engine overhead per frame with an empty world under 0.5 ms.",
+      "milestone": "M6"
+    },
+    {
+      "name": "cyber_content_pipeline",
+      "short": "content_pipeline",
+      "domain": "developer",
+      "kind": "developer",
+      "layer": 12,
+      "order": 200,
+      "status": "planned",
+      "purpose": "Content pipeline: source import, derived-data cache, per-platform cooking, shader compilation for cooked content, and package building. Uses Photon cyber_assets for format decoding.",
+      "public_api": "include/cyber/content_pipeline/",
+      "depends": [
+        "cyber_core",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_assets",
+        "cyber_shaders",
+        "cyber_config",
+        "cyber_vfs",
+        "cyber_reflection",
+        "cyber_serialization",
+        "cyber_resource"
+      ],
+      "forbidden": [
+        "cyber_runtime"
+      ],
+      "invariants": [
+        "Cooking is deterministic: identical source and settings produce byte-identical output.",
+        "Every derived artifact is keyed by the hash of its inputs and the cooker version.",
+        "Never linked into a shipping build."
+      ],
+      "non_goals": [
+        "Run-time loading (cyber_resource).",
+        "Editor import dialogs (editor/cyber_editor)."
+      ],
+      "tests": "Determinism checks, cache hit/miss correctness, incremental cook, and per-platform golden packages.",
+      "budgets": "Incremental cook time for a one-asset change recorded per release.",
+      "milestone": "M7"
+    },
+    {
+      "name": "cyber_editor",
+      "short": "editor",
+      "domain": "editor",
+      "kind": "editor",
+      "layer": 13,
+      "order": 300,
+      "status": "active",
+      "purpose": "Editor framework: the Blender-style editor shell (top bar, area layout, status bar), editor types (3D Viewport, Outliner, Properties, Log), selection, projects (save and load as .cyber files, ADR 0021), and later transactions with undo/redo, reflection-driven property panels, and the content browser.",
+      "public_api": "include/cyber/editor/",
+      "depends": [
+        "cyber_core",
+        "cyber_math",
+        "cyber_memory",
+        "cyber_platform",
+        "cyber_application",
+        "cyber_perf",
+        "cyber_jobs",
+        "cyber_config",
+        "cyber_reflection",
+        "cyber_serialization",
+        "cyber_input",
+        "cyber_resource",
+        "cyber_world",
+        "cyber_widgets",
+        "cyber_render_bridge",
+        "cyber_runtime",
+        "cyber_content_pipeline"
+      ],
+      "forbidden": [],
+      "invariants": [
+        "Every edit is a transaction that can be undone.",
+        "The editor never edits a running game world in place; play-in-editor uses a duplicated world.",
+        "Editor code compiles out entirely when CYBER_ENGINE_BUILD_EDITOR is OFF."
+      ],
+      "non_goals": [
+        "Shipping any code into a game."
+      ],
+      "tests": "Transaction undo/redo fixtures, property panel generation, play-in-editor isolation, and automated editor smoke tests.",
+      "budgets": "Editor idle frame under 4 ms on the reference machine.",
+      "milestone": "M1"
+    }
+  ],
+  "programs": [
+    {
+      "name": "cyber_launcher",
+      "domain": "runtime",
+      "status": "planned",
+      "purpose": "The game executable. Hosts cyber_runtime, owns the OS window and main(), and is the binary that ships.",
+      "depends": [
+        "cyber_runtime"
+      ],
+      "milestone": "M6"
+    },
+    {
+      "name": "cyber_crash_reporter",
+      "domain": "runtime",
+      "status": "planned",
+      "purpose": "Out-of-process crash reporter launched by cyber_crash. Collects the minidump and context, asks for user consent, and submits the report. Ships with the game.",
+      "depends": [
+        "cyber_core",
+        "cyber_platform"
+      ],
+      "milestone": "M2"
+    },
+    {
+      "name": "cyber_cook",
+      "domain": "developer",
+      "status": "planned",
+      "purpose": "Command-line content cooker for build machines. Drives cyber_content_pipeline without the editor.",
+      "depends": [
+        "cyber_content_pipeline"
+      ],
+      "milestone": "M7"
+    },
+    {
+      "name": "cyber_editor_app",
+      "domain": "editor",
+      "status": "active",
+      "purpose": "The Cyber Editor executable. Owns the window and main loop until cyber_runtime exists; supports --capture to render a frame headless.",
+      "depends": [
+        "cyber_application",
+        "cyber_widgets",
+        "cyber_editor"
+      ],
+      "milestone": "M1"
+    }
+  ]
+}

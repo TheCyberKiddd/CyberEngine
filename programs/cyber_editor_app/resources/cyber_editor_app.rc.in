@@ -1,0 +1,36 @@
+// Cyber Editor Windows resources. Configured by CMake; do not edit the
+// generated copy in the build tree.
+
+#include <winver.h>
+
+// Application icon: resource 1 (application::kApplicationIconResource).
+1 ICON "@CYBER_EDITOR_ICON@"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Cyber Labs"
+            VALUE "FileDescription", "Cyber Editor"
+            VALUE "FileVersion", "@PROJECT_VERSION@"
+            VALUE "InternalName", "CyberEditor"
+            VALUE "LegalCopyright", "Copyright (c) Cyber Labs"
+            VALUE "OriginalFilename", "CyberEditor.exe"
+            VALUE "ProductName", "Cyber Engine"
+            VALUE "ProductVersion", "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

@@ -1,0 +1,108 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_CXX_STANDARD": "20",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CMAKE_CXX_EXTENSIONS": "OFF",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CYBER_WARNINGS_AS_ERRORS": "ON"
+      }
+    },
+    {
+      "name": "game",
+      "hidden": true,
+      "description": "Game build: runtime domain only, no developer or editor code.",
+      "cacheVariables": {
+        "CYBER_ENGINE_BUILD_EDITOR": "OFF",
+        "CYBER_ENGINE_BUILD_DEVELOPER": "OFF"
+      }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug (editor)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release (editor)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "profile",
+      "displayName": "Profile (editor)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "game-debug",
+      "displayName": "Game Debug",
+      "inherits": ["base", "game"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "game-profile",
+      "displayName": "Game Profile",
+      "inherits": ["base", "game"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "shipping",
+      "displayName": "Shipping",
+      "inherits": ["base", "game"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CYBER_SHIPPING": "ON",
+        "CYBER_ENGINE_BUILD_TESTS": "OFF",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON"
+      }
+    },
+    {
+      "name": "debug-asan",
+      "displayName": "Debug (editor) + AddressSanitizer",
+      "inherits": "debug",
+      "cacheVariables": {
+        "CYBER_ENABLE_ASAN": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug",        "configurePreset": "debug" },
+    { "name": "release",      "configurePreset": "release" },
+    { "name": "profile",      "configurePreset": "profile" },
+    { "name": "game-debug",   "configurePreset": "game-debug" },
+    { "name": "game-profile", "configurePreset": "game-profile" },
+    { "name": "shipping",     "configurePreset": "shipping" },
+    { "name": "debug-asan",   "configurePreset": "debug-asan" }
+  ],
+  "testPresets": [
+    { "name": "debug",        "configurePreset": "debug",        "output": { "outputOnFailure": true } },
+    { "name": "release",      "configurePreset": "release",      "output": { "outputOnFailure": true } },
+    { "name": "profile",      "configurePreset": "profile",      "output": { "outputOnFailure": true } },
+    { "name": "game-debug",   "configurePreset": "game-debug",   "output": { "outputOnFailure": true } },
+    { "name": "game-profile", "configurePreset": "game-profile", "output": { "outputOnFailure": true } },
+    { "name": "debug-asan",   "configurePreset": "debug-asan",   "output": { "outputOnFailure": true } }
+  ]
+}
